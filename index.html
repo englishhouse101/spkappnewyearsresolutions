@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speaking & Flashcards Studio — New Year's Resolutions</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: '#FDFBF7',
+            sand: '#F5EFE6',
+            clay: '#C86D51',
+            clayDark: '#A85238',
+            ochre: '#E6A15C',
+            sage: '#5E8B7E',
+            sageDark: '#436B5F',
+            ink: '#2C2A29',
+            muted: '#6E6A66',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FDFBF7;
+      color: #2C2A29;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .watercolor-paper {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 224, 150, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(164, 212, 228, 0.35), transparent 50%),
+        radial-gradient(circle at 50% 85%, rgba(190, 214, 178, 0.4), transparent 55%),
+        #FDFBF7;
+    }
+
+    details.fps-ipa-guide {
+      background: #FDFBF7;
+      border: 1px solid #E6D7C3;
+      border-radius: 1rem;
+      padding: 11px 16px;
+    }
+    details.fps-ipa-guide summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #A85238;
+      list-style: none;
+    }
+    details.fps-ipa-guide summary::-webkit-details-marker { display: none; }
+    .fps-ipa-table-wrap { overflow-x: auto; margin-top: 10px; }
+    table.fps-ipa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      min-width: 480px;
+    }
+    table.fps-ipa-table th,
+    table.fps-ipa-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #EDE3D5;
+      text-align: left;
+    }
+    table.fps-ipa-table th {
+      background: #F5EFE6;
+      color: #6E6A66;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .fps-ipa-sym {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: #C86D51;
+    }
+
+    .fps-card-scene {
+      perspective: 1100px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .fps-flashcard-inner {
+      display: grid;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fps-card-scene.is-flipped .fps-flashcard-inner {
+      transform: rotateY(180deg);
+    }
+    .fps-card-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: linear-gradient(145deg, #FFFBEB 0%, #FFFFFF 55%, #F5EFE6 100%);
+      border: 2px solid #FDE68A;
+      border-radius: 1.25rem;
+      min-height: 230px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(44, 42, 41, 0.05);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .fps-card-face.fps-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, #FDFBF7 0%, #FFFBEB 55%, #F5EFE6 100%);
+      border-color: #E6A15C;
+    }
+    .fps-card-scene.speaking .fps-card-face {
+      border-color: #C86D51;
+      box-shadow: 0 0 0 3px rgba(200, 109, 81, 0.22), 0 8px 20px rgba(44, 42, 41, 0.1);
+    }
+
+    canvas.fps-wave {
+      width: 100%;
+      height: 78px;
+      background: #2C2A29;
+      border-radius: 0.875rem;
+      display: block;
+    }
+
+    .fps-result-box {
+      border-radius: 0.875rem;
+      padding: 11px 14px;
+      background: #FDFBF7;
+      border: 1px solid #E6D7C3;
+      font-size: 0.86rem;
+      color: #2C2A29;
+    }
+    .fps-result-box.good { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+    .fps-result-box.mid { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+    .fps-result-box.low { background: #FFF1F2; border-color: #FDA4AF; color: #9F1239; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-amber-900">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- WELCOME COVER SCREEN                                                  -->
+  <!-- ===================================================================== -->
+  <div id="cover-screen" class="min-h-screen flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+    <div class="my-auto bg-white rounded-3xl overflow-hidden shadow-xl border-2 border-amber-200/90">
+      <div class="relative w-full aspect-[21/9] sm:aspect-[24/8] min-h-[180px] max-h-[290px] overflow-hidden watercolor-paper">
+        <svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+          <defs>
+            <linearGradient id="welcomeSkyGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2E4B57" />
+              <stop offset="52%" stop-color="#5E8B7E" />
+              <stop offset="100%" stop-color="#E6A15C" />
+            </linearGradient>
+            <linearGradient id="welcomeHillBack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#DFC19A" />
+              <stop offset="100%" stop-color="#C89F72" />
+            </linearGradient>
+            <linearGradient id="welcomeHillFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#C86D51" />
+              <stop offset="100%" stop-color="#A85238" />
+            </linearGradient>
+            <filter id="welcomeShadow" x="-15%" y="-15%" width="135%" height="145%">
+              <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#2C2A29" flood-opacity="0.22" />
+            </filter>
+          </defs>
+          <rect width="1200" height="320" fill="url(#welcomeSkyGrad)" />
+          <g stroke="#FDF3D0" stroke-width="2.2" stroke-linecap="round" opacity="0.9">
+            <line x1="185" y1="52" x2="185" y2="86" />
+            <line x1="168" y1="69" x2="202" y2="69" />
+            <line x1="980" y1="48" x2="980" y2="78" />
+            <line x1="965" y1="63" x2="995" y2="63" />
+          </g>
+          <g fill="#FDF3D0">
+            <circle cx="135" cy="54" r="3" opacity="0.9" />
+            <circle cx="340" cy="46" r="2.5" opacity="0.85" />
+            <circle cx="885" cy="52" r="2.8" opacity="0.9" />
+            <circle cx="1085" cy="64" r="3.2" opacity="0.95" />
+          </g>
+          <path d="M0,235 Q250,180 520,224 T1040,204 T1200,226 L1200,320 L0,320 Z" fill="url(#welcomeHillBack)" />
+          <path d="M0,260 Q320,222 640,256 T1200,238 L1200,320 L0,320 Z" fill="url(#welcomeHillFront)" opacity="0.92" />
+          <g transform="translate(516,114)" filter="url(#welcomeShadow)">
+            <rect x="0" y="18" width="168" height="106" rx="10" fill="#FDFBF7" />
+            <rect x="0" y="18" width="22" height="106" rx="6" fill="#E6A15C" />
+            <line x1="38" y1="45" x2="148" y2="45" stroke="#C86D51" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="38" y1="68" x2="136" y2="68" stroke="#5E8B7E" stroke-width="3" stroke-linecap="round" />
+            <line x1="38" y1="91" x2="122" y2="91" stroke="#C86D51" stroke-width="3" stroke-linecap="round" />
+            <g transform="translate(132,12) rotate(28)">
+              <rect x="0" y="0" width="14" height="58" rx="2" fill="#E6A15C" />
+              <polygon points="0,58 14,58 7,74" fill="#F5EFE6" />
+              <polygon points="5,69 9,69 7,74" fill="#2C2A29" />
+            </g>
+          </g>
+          <g fill="#FDFBF7" opacity="0.24">
+            <ellipse cx="240" cy="118" rx="105" ry="18" />
+            <ellipse cx="980" cy="126" rx="115" ry="18" />
+          </g>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-t from-stone-900/40 via-transparent to-transparent"></div>
+      </div>
+
+      <div class="p-6 sm:p-10 text-center space-y-6 bg-gradient-to-b from-white via-paper to-sand/50">
+        <div class="space-y-2">
+          <p class="text-xs sm:text-sm font-bold tracking-widest uppercase text-stone-600 mb-2">
+            English House 101 <span class="normal-case font-serif italic font-light tracking-normal text-clayDark ml-1 text-[11px] sm:text-xs">by Ahmad Dahlan (Alan)</span>
+          </p>
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300/70">
+            <span>🗂️🎙️</span> Speaking &amp; Flashcards Studio
+          </span>
+          <h1 class="font-serif text-3xl sm:text-5xl font-bold text-stone-900 tracking-tight">
+            New Year's Resolutions: Small Steps Every Day
+          </h1>
+          <p class="font-serif italic text-base sm:text-lg text-stone-600">
+            20 Pronunciation Flashcards &amp; 10 Guided Speaking Prompts
+          </p>
+        </div>
+
+        <form onsubmit="handleStartStudio(event)" class="max-w-md mx-auto space-y-4 text-left bg-white p-5 sm:p-6 rounded-2xl border border-amber-200 shadow-sm">
+          <div>
+            <label for="cover-student-name" class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+              Student Full Name <span class="text-rose-600">*</span>
+            </label>
+            <input
+              id="cover-student-name"
+              type="text"
+              required
+              placeholder="Type your full name to begin..."
+              oninput="syncStudentName(this.value)"
+              class="w-full px-4 py-3 text-sm sm:text-base rounded-xl border-2 border-amber-300/90 bg-paper focus:bg-white focus:outline-none focus:border-clay transition"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-6 rounded-2xl bg-clay hover:bg-clayDark text-white font-bold text-base shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2"
+          >
+            <span>Start Studio</span>
+            <span>→</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN STUDIO WORKSPACE                                                 -->
+  <!-- ===================================================================== -->
+  <div id="main-studio-container" class="hidden w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-7 flex-1 flex flex-col space-y-5">
+
+    <header class="rounded-3xl bg-white border border-amber-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-widest text-clayDark">English House 101 · Standalone App</p>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-stone-900">Speaking &amp; Flashcards Studio</h1>
+        <p class="text-xs sm:text-sm text-stone-500">New Year's Resolutions — 20 pronunciation cards &amp; 10 speaking prompts</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="student-name" class="text-xs font-bold uppercase tracking-wider text-stone-500">Student</label>
+        <input
+          id="student-name"
+          type="text"
+          placeholder="Your name..."
+          oninput="syncStudentName(this.value)"
+          class="px-3 py-2 rounded-xl border border-amber-300 bg-paper text-sm font-semibold focus:outline-none focus:border-clay"
+        />
+      </div>
+    </header>
+
+    <nav class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-amber-200/80 shadow-sm">
+      <button
+        id="nav-flashcards"
+        type="button"
+        onclick="switchMode('flashcards')"
+        class="py-3 px-4 rounded-xl text-sm font-bold bg-clay text-white transition"
+      >
+        🗂️ Flashcards (20)
+      </button>
+      <button
+        id="nav-speaking"
+        type="button"
+        onclick="switchMode('speaking')"
+        class="py-3 px-4 rounded-xl text-sm font-bold text-stone-700 hover:bg-amber-50 transition"
+      >
+        🎙️ Speaking Practice (10)
+      </button>
+    </nav>
+
+    <!-- FLASHCARDS & PRONUNCIATION STUDIO -->
+    <section id="view-flashcards" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-amber-200/80 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
+        <div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-stone-900">Flashcards &amp; Pronunciation Studio</h2>
+          <p class="text-xs text-stone-500">Flip to check meaning &amp; example, listen, then practice speaking</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="fpsAccentSelect" aria-label="Accent" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-paper text-xs sm:text-sm font-semibold text-stone-800 focus:outline-none focus:border-clay cursor-pointer">
+            <option value="en-US">American (US)</option>
+            <option value="en-GB">British (BE)</option>
+          </select>
+          <select id="fpsSpeedSelect" aria-label="Playback Speed" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-paper text-xs sm:text-sm font-semibold text-stone-800 focus:outline-none focus:border-clay cursor-pointer">
+            <option value="1.0">1.0× Normal</option>
+            <option value="0.85">0.85× Steady</option>
+            <option value="0.65">0.65× Slow</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="fps-ipa-guide">
+        <summary>IPA Guide (Tap to expand / collapse)</summary>
+        <div class="fps-ipa-table-wrap">
+          <table class="fps-ipa-table">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Sound</th>
+                <th>Example</th>
+                <th>Notes (US / BE)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="fps-ipa-sym">ˈ</td><td>Primary stress</td><td>/ˌrɛzəˈluːʃən/</td><td>Strongest push on the syllable right after ˈ.</td></tr>
+              <tr><td class="fps-ipa-sym">iː</td><td>Long <em>ee</em></td><td><em>see</em> /siː/</td><td>Stretched vowel, no glide.</td></tr>
+              <tr><td class="fps-ipa-sym">ɪ</td><td>Short <em>i</em></td><td><em>sit</em> /sɪt/</td><td>Relaxed; watch out for <em>sheep</em> vs. <em>ship</em>.</td></tr>
+              <tr><td class="fps-ipa-sym">ɛ</td><td>Open <em>e</em></td><td><em>read (V2)</em> /rɛd/</td><td>Like <em>bed</em>; differs from <em>read (V1)</em> /riːd/.</td></tr>
+              <tr><td class="fps-ipa-sym">æ</td><td>Flat <em>a</em></td><td><em>sang</em> /sæŋ/</td><td>Wider jaw opening than Indonesian <em>a</em>.</td></tr>
+              <tr><td class="fps-ipa-sym">ʌ</td><td>Short <em>u</em></td><td><em>run</em> /rʌn/</td><td>Stressed central vowel.</td></tr>
+              <tr><td class="fps-ipa-sym">ə</td><td>Schwa</td><td><em>about</em> /əˈbaʊt/</td><td>Weak, unstressed sound.</td></tr>
+              <tr><td class="fps-ipa-sym">ɑː / ɒ</td><td>Open <em>o</em></td><td><em>got</em> /ɡɑːt/ · /ɡɒt/</td><td>Main split between American and British.</td></tr>
+              <tr><td class="fps-ipa-sym">ɔː</td><td>Long <em>aw</em></td><td><em>caught</em> /kɔːt/</td><td>Rounded lips.</td></tr>
+              <tr><td class="fps-ipa-sym">oʊ / əʊ</td><td><em>oh</em> glide</td><td><em>go</em> /ɡoʊ/ · /ɡəʊ/</td><td>Diphthong; avoid a flat Indonesian <em>o</em>.</td></tr>
+              <tr><td class="fps-ipa-sym">θ / ð</td><td><em>th</em></td><td><em>think</em> /θɪŋk/ · <em>this</em> /ðɪs/</td><td>Tongue tip lightly between teeth.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="fps-card-scene" id="fpsFlashcard" title="Tap to flip, show meaning & sample, and hear word">
+        <div class="fps-flashcard-inner">
+          <div class="fps-card-face fps-front">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-clayDark mb-3">Front · Tap to flip &amp; hear word</span>
+            <div class="font-serif text-3xl sm:text-4xl font-bold text-stone-900 mb-1" id="fpsCardFront">Resolution</div>
+            <div class="font-mono text-xs sm:text-sm text-stone-500" id="fpsCardIpa">US /ˌrɛzəˈluːʃən/ · BE /ˌrɛzəˈluːʃən/</div>
+          </div>
+          <div class="fps-card-face fps-back">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-200/80 text-clayDark mb-2.5">Back · Silent example</span>
+            <div class="font-serif text-xl sm:text-2xl font-bold text-stone-900 mb-1" id="fpsCardBackWord">Resolution</div>
+            <div class="text-base sm:text-lg font-bold text-clayDark mb-1.5" id="fpsCardId">Resolusi</div>
+            <p class="font-serif text-sm sm:text-base text-stone-600 max-w-lg" id="fpsCardExample">A resolution is a promise that someone makes to themselves to do something better.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-paper border border-amber-200/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs sm:text-sm font-bold cursor-pointer transition" id="fpsListenBtn">Listen Word</button>
+          <button type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-sand text-stone-800 border border-amber-200 text-xs sm:text-sm font-semibold cursor-pointer transition" id="fpsFlipBtn">Flip Card</button>
+          <button type="button" class="px-3.5 py-2 rounded-xl bg-sand hover:bg-amber-100 text-stone-700 border border-amber-200 text-xs sm:text-sm font-semibold cursor-pointer transition" id="fpsShuffleBtn">🔀 Shuffle</button>
+        </div>
+        <span class="text-xs font-bold text-sageDark" id="fpsAudioStatus">Ready</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-semibold cursor-pointer" id="fpsPrevBtn">Previous</button>
+        <span class="text-xs sm:text-sm font-bold text-stone-600" id="fpsCounter">1 / 20</span>
+        <button type="button" class="px-4 py-2 rounded-xl bg-sage hover:bg-sageDark text-white text-xs sm:text-sm font-semibold cursor-pointer" id="fpsNextBtn">Next</button>
+      </div>
+
+      <section class="bg-paper border border-amber-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <div class="font-serif text-base font-bold text-stone-900">Pronunciation Check</div>
+            <div class="text-xs text-stone-500">Live waveform + speech match &amp; self-record playback</div>
+          </div>
+          <button type="button" class="px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs sm:text-sm font-bold cursor-pointer transition" id="fpsRecordBtn">Tap to Speak</button>
+        </div>
+
+        <canvas class="fps-wave" id="fpsWaveCanvas" width="680" height="78"></canvas>
+
+        <div class="fps-result-box" id="fpsResultBox">
+          Listen first using <strong>Listen Word</strong>, then tap <strong>Tap to Speak</strong> to test yourself.
+        </div>
+
+        <div class="hidden items-center gap-2.5 flex-wrap" id="fpsPlaybackRow">
+          <button type="button" class="px-3.5 py-2 rounded-xl bg-sage hover:bg-sageDark text-white text-xs font-bold cursor-pointer" id="fpsReplayMineBtn">Play My Recording</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- SPEAKING PRACTICE (10 PROMPTS) -->
+    <section id="view-speaking" class="hidden bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-amber-200/80 space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="speaking-counter" class="px-3 py-1 rounded-full bg-sand text-stone-700 text-xs font-bold">1 / 10</span>
+        <button type="button" onclick="speakText(currentSpeakingPrompt(), document.getElementById('fpsAccentSelect').value || 'en-US')" class="px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold">🔊 Listen</button>
+      </div>
+
+      <h2 id="speaking-question-text" class="font-serif text-lg sm:text-xl font-bold text-stone-900 text-center"></h2>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" id="speaking-record-btn" onclick="toggleSpeakingRecording()" class="px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs font-bold">🎙️ Record Answer</button>
+          <button type="button" id="speaking-playback-btn" onclick="playbackSpeakingAudio()" disabled class="px-4 py-2 rounded-xl bg-stone-200 text-stone-400 text-xs font-bold cursor-not-allowed">▶️ Playback</button>
+          <button type="button" onclick="resetSpeakingCurrent()" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">↺ Reset</button>
+        </div>
+
+        <p id="speaking-status-msg" class="text-center text-xs text-stone-500">Voice only: tap Record Answer to speak your response.</p>
+        <audio id="speaking-audio-player" class="hidden w-full" controls></audio>
+
+        <div class="w-full space-y-1">
+          <label for="speaking-transcript-box" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500">Voice Transcript (read-only)</label>
+          <textarea id="speaking-transcript-box" rows="3" readonly placeholder="Your spoken answer will appear here automatically..." class="w-full p-3 rounded-2xl border-2 border-amber-200 bg-sand/50 text-sm text-stone-800 cursor-not-allowed focus:outline-none"></textarea>
+        </div>
+
+        <div class="w-full space-y-1">
+          <label for="speaking-correction-box" class="block text-[11px] font-bold uppercase tracking-wider text-clayDark">Correction (optional)</label>
+          <textarea id="speaking-correction-box" rows="2" oninput="saveSpeakingCorrection(this.value)" placeholder="If you wish to edit or fix your transcript, write your correction here..." class="w-full p-3 rounded-2xl border-2 border-amber-200 bg-white text-sm text-stone-800 focus:outline-none focus:border-sage"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-center gap-2">
+        <button type="button" onclick="prevSpeakingPrompt()" class="px-4 py-2 rounded-xl bg-stone-100 text-xs font-bold">← Prev</button>
+        <button type="button" onclick="nextSpeakingPrompt()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold">Next →</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-stone-200">
+        <button type="button" onclick="goBackToWelcome()" class="text-xs font-semibold text-stone-500 hover:text-stone-800 px-3 py-1.5 rounded-xl hover:bg-stone-100 transition">← Close</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="speaking-status-banner" class="hidden px-3.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-950 font-bold text-sm">✓ Submitted</span>
+          <button id="speaking-edit-btn" type="button" onclick="enableSpeakingEdit()" class="hidden px-5 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm">✏️ Change Answers</button>
+          <button id="speaking-submit-btn" type="button" onclick="submitSpeaking()" class="px-6 py-3 rounded-2xl bg-clay hover:bg-clayDark text-white font-bold text-sm shadow-md">Submit Speaking</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pt-4 pb-6 flex items-center justify-between text-xs text-stone-400">
+      <button type="button" onclick="goBackToWelcome()" class="hover:text-stone-700 transition cursor-pointer">← Welcome</button>
+      <span>English House 101 <span class="font-serif italic">by Ahmad Dahlan (Alan)</span></span>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "speaking_flashcards_resolutions_v1";
+
+    const FLASHCARDS_DATA = [
+      { word: "Resolution", us: "/ˌrɛzəˈluːʃən/", uk: "/ˌrɛzəˈluːʃən/", english: "A promise to do something or change something.", indonesian: "Resolusi", example: "A resolution is a promise that someone makes to themselves to do something better." },
+      { word: "Achieve", us: "/əˈtʃiːv/", uk: "/əˈtʃiːv/", english: "To successfully reach a goal.", indonesian: "Mencapai", example: "I understand that I may not achieve all my goals immediately." },
+      { word: "Personal goal", us: "/ˈpɜːrsənəl ɡoʊl/", uk: "/ˈpɜːsənəl ɡəʊl/", english: "Something you want to do or achieve in your life.", indonesian: "Tujuan pribadi", example: "A resolution helps someone achieve a personal goal." },
+      { word: "Follow a plan", us: "/ˈfɑːloʊ ə plæn/", uk: "/ˈfɒləʊ ə plæn/", english: "To do what you have planned.", indonesian: "Mengikuti rencana", example: "Making plans was easy, but following them was much harder." },
+      { word: "Old habits", us: "/oʊld ˈhæbɪts/", uk: "/əʊld ˈhæbɪts/", english: "Things you regularly did in the past.", indonesian: "Kebiasaan lama", example: "After a few weeks, I slowly returned to my old habits." },
+      { word: "Improve", us: "/ɪmˈpruːv/", uk: "/ɪmˈpruːv/", english: "To become better.", indonesian: "Meningkatkan", example: "First, I am going to improve my English." },
+      { word: "Practice", us: "/ˈpræktɪs/", uk: "/ˈpræktɪs/", english: "To do something regularly to become better at it.", indonesian: "Berlatih", example: "I will practice speaking with my friends." },
+      { word: "Confident", us: "/ˈkɑːnfɪdənt/", uk: "/ˈkɒnfɪdənt/", english: "Feeling sure about yourself.", indonesian: "Percaya diri", example: "These activities will help me become more confident when speaking English." },
+      { word: "At least", us: "/æt liːst/", uk: "/æt liːst/", english: "Not less than a particular amount.", indonesian: "Setidaknya", example: "I want to exercise at least three times a week." },
+      { word: "Healthy", us: "/ˈhɛlθi/", uk: "/ˈhɛlθi/", english: "Being physically and mentally well.", indonesian: "Sehat", example: "My second resolution is to become healthier." },
+      { word: "Simple activities", us: "/ˈsɪmpəl ækˈtɪvɪtiz/", uk: "/ˈsɪmpəl ækˈtɪvɪtiz/", english: "Easy things to do.", indonesian: "Kegiatan sederhana", example: "I will start with simple activities, such as walking and cycling." },
+      { word: "Make a difference", us: "/meɪk ə ˈdɪfərəns/", uk: "/meɪk ə ˈdɪfərəns/", english: "To have an important effect or change.", indonesian: "Membuat perubahan", example: "I believe that small changes can make a big difference in my health." },
+      { word: "Manage time", us: "/ˈmænɪdʒ taɪm/", uk: "/ˈmænɪdʒ taɪm/", english: "To use time in a good and organized way.", indonesian: "Mengatur waktu", example: "My third resolution is to manage my time better." },
+      { word: "Daily schedule", us: "/ˈdeɪli ˈskɛdʒuːl/", uk: "/ˈdeɪli ˈʃɛdjuːl/", english: "A plan of activities for each day.", indonesian: "Jadwal harian", example: "This year, I will make a daily schedule." },
+      { word: "Quality time", us: "/ˈkwɑːləti taɪm/", uk: "/ˈkwɒləti taɪm/", english: "Time spent giving attention to someone or something important.", indonesian: "Waktu berkualitas", example: "I also want to spend more quality time with my family." },
+      { word: "Support each other", us: "/səˈpɔːrt iːtʃ ˈʌðər/", uk: "/səˈpɔːt iːtʃ ˈʌðə/", english: "To help one another.", indonesian: "Saling mendukung", example: "We have decided to support each other and share our progress." },
+      { word: "Progress", us: "/ˈprɑːɡrɛs/", uk: "/ˈprəʊɡrɛs/", english: "Improvement or development.", indonesian: "Kemajuan", example: "We share our progress every Sunday." },
+      { word: "Unmotivated", us: "/ˌʌnˈmoʊtɪveɪtɪd/", uk: "/ˌʌnˈməʊtɪveɪtɪd/", english: "Not feeling interested or excited about doing something.", indonesian: "Tidak termotivasi", example: "Sometimes, I may feel tired, busy, or unmotivated." },
+      { word: "Give up", us: "/ɡɪv ʌp/", uk: "/ɡɪv ʌp/", english: "To stop trying.", indonesian: "Menyerah", example: "However, I will try not to give up." },
+      { word: "Small steps", us: "/smɔːl stɛps/", uk: "/smɔːl stɛps/", english: "Small actions that help you reach a bigger goal.", indonesian: "Langkah-langkah kecil", example: "Success comes from taking small steps every day." }
+    ];
+
+    const SPEAKING_PROMPTS = [
+      "Do you think making New Year's resolutions is a good idea? Why or why not?",
+      "What is one bad habit you would like to change this year? Explain why.",
+      "Which is more important: making big goals or taking small steps every day? Why?",
+      "Why do you think many people fail to follow their New Year's resolutions?",
+      "If you could choose three resolutions for this year, what would they be?",
+      "Why did Daniel fail to follow all his resolutions last year?",
+      "What activities will Daniel do to improve his English?",
+      "How does Daniel plan to stay healthier this year?",
+      "What are Daniel's father's and mother's resolutions?",
+      "Why does Daniel say small steps matter more than big promises?"
+    ];
+
+    const state = {
+      mode: "flashcards",
+      studentName: "",
+      fcIndex: 0,
+      fcFlipped: false,
+      speakingIndex: 0,
+      speakingAnswers: Array(10).fill(""),
+      speakingCorrections: Array(10).fill(""),
+      speakingAudioUrls: {},
+      speakingSubmitted: false,
+      speakingRecording: false,
+      mediaRecorder: null,
+      mediaChunks: [],
+      speechRecognizer: null
+    };
+
+    function restoreSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") Object.assign(state, data);
+      } catch (_) {}
+      state.speakingAudioUrls = {};
+      state.speakingRecording = false;
+      state.mediaRecorder = null;
+      state.mediaChunks = [];
+      state.speechRecognizer = null;
+    }
+
+    function saveSession() {
+      try {
+        const { mediaRecorder, speechRecognizer, speakingAudioUrls, speakingRecording, ...persistable } = state;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
+      } catch (_) {}
+    }
+
+    function showToast(msg, type = "info") {
+      const c = document.getElementById("toast-container");
+      const d = document.createElement("div");
+      const cls = type === "error" ? "bg-rose-800 text-white" : type === "success" ? "bg-emerald-800 text-white" : "bg-stone-900 text-white";
+      d.className = "pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold " + cls;
+      d.textContent = msg;
+      c.appendChild(d);
+      setTimeout(() => d.remove(), 3000);
+    }
+
+    function syncStudentName(val) {
+      state.studentName = val.trim();
+      ["cover-student-name", "student-name"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value !== val) el.value = val;
+      });
+      saveSession();
+    }
+
+    function handleStartStudio(e) {
+      e.preventDefault();
+      if (!state.studentName) return showToast("Please enter your full name.", "error");
+      document.getElementById("cover-screen").classList.add("hidden");
+      document.getElementById("main-studio-container").classList.remove("hidden");
+      saveSession();
+      switchMode(state.mode === "speaking" ? "speaking" : "flashcards");
+    }
+
+    function goBackToWelcome() {
+      stopFpsPractice(false);
+      if (state.speakingRecording) toggleSpeakingRecording();
+      document.getElementById("main-studio-container").classList.add("hidden");
+      document.getElementById("cover-screen").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchMode(mode) {
+      stopFpsPractice(false);
+      state.mode = mode;
+      saveSession();
+      document.getElementById("view-flashcards").classList.toggle("hidden", mode !== "flashcards");
+      document.getElementById("view-speaking").classList.toggle("hidden", mode !== "speaking");
+      const fcBtn = document.getElementById("nav-flashcards");
+      const spBtn = document.getElementById("nav-speaking");
+      fcBtn.className = mode === "flashcards"
+        ? "py-3 px-4 rounded-xl text-sm font-bold bg-clay text-white transition"
+        : "py-3 px-4 rounded-xl text-sm font-bold text-stone-700 hover:bg-amber-50 transition";
+      spBtn.className = mode === "speaking"
+        ? "py-3 px-4 rounded-xl text-sm font-bold bg-clay text-white transition"
+        : "py-3 px-4 rounded-xl text-sm font-bold text-stone-700 hover:bg-amber-50 transition";
+      if (mode === "speaking") renderSpeaking();
+    }
+
+    function pickBestVoice(lang) {
+      const voices = window.speechSynthesis && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const exact = voices.filter(v => v.lang === lang);
+      const pool = exact.length ? exact : voices.filter(v => v.lang.startsWith(lang.split("-")[0]));
+      if (!pool.length) return null;
+      return pool.find(v => /natural|neural|premium|enhanced|siri|google/i.test(v.name)) || pool[0];
+    }
+
+    function speakText(text, lang, rate = 0.92) {
+      if (!("speechSynthesis" in window)) return;
+      const cleanWord = String(text || "").split("/")[0].trim();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(cleanWord);
+      const targetLang = lang || "en-US";
+      u.lang = targetLang;
+      u.rate = rate;
+      const voice = pickBestVoice(targetLang);
+      if (voice) u.voice = voice;
+      window.speechSynthesis.speak(u);
+    }
+
+    /* FLASHCARDS STUDIO */
+    let fpsIsRecording = false, fpsAudioCtx = null, fpsAnalyser = null, fpsMicStream = null;
+    let fpsRecorder = null, fpsChunks = [], fpsRecordedUrl = null, fpsAnimId = null;
+    let fpsRecognizer = null, fpsLatestTranscript = "";
+
+    function currentFlashcard() {
+      state.fcIndex = Math.max(0, Math.min(state.fcIndex || 0, FLASHCARDS_DATA.length - 1));
+      return FLASHCARDS_DATA[state.fcIndex];
+    }
+
+    function getFpsIpaText(card) {
+      const accent = document.getElementById("fpsAccentSelect").value;
+      return accent === "en-GB" ? `BE ${card.uk} · US ${card.us}` : `US ${card.us} · BE ${card.uk}`;
+    }
+
+    function drawFpsIdleWave() {
+      const canvas = document.getElementById("fpsWaveCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#E6A15C";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    }
+
+    function speakFlashcard(text, rate, label) {
+      const statusEl = document.getElementById("fpsAudioStatus");
+      const cardEl = document.getElementById("fpsFlashcard");
+      const accent = document.getElementById("fpsAccentSelect").value || "en-US";
+      const speed = Number(rate) || Number(document.getElementById("fpsSpeedSelect").value) || 1.0;
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = accent;
+      u.rate = speed;
+      const voice = pickBestVoice(accent);
+      if (voice) u.voice = voice;
+      const tag = accent === "en-GB" ? "BE" : "US";
+      u.onstart = () => { cardEl.classList.add("speaking"); statusEl.textContent = `${label || "Playing word"} (${tag}, ${speed}×)`; };
+      u.onend = u.onerror = () => { cardEl.classList.remove("speaking"); statusEl.textContent = "Ready"; };
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleFpsFlip(playWordOnFlip = false) {
+      state.fcFlipped = !state.fcFlipped;
+      saveSession();
+      document.getElementById("fpsFlashcard").classList.toggle("is-flipped", state.fcFlipped);
+      if (playWordOnFlip && state.fcFlipped) {
+        speakFlashcard(currentFlashcard().word, Number(document.getElementById("fpsSpeedSelect").value) || 1.0, "Playing word");
+      }
+    }
+
+    function renderFlashcard(autoPlay = false) {
+      const c = currentFlashcard();
+      document.getElementById("fpsFlashcard").classList.toggle("is-flipped", state.fcFlipped);
+      document.getElementById("fpsCardFront").textContent = c.word;
+      document.getElementById("fpsCardIpa").textContent = getFpsIpaText(c);
+      document.getElementById("fpsCardBackWord").textContent = c.word;
+      document.getElementById("fpsCardId").textContent = c.indonesian;
+      document.getElementById("fpsCardExample").textContent = c.example || c.english;
+      document.getElementById("fpsCounter").textContent = `${state.fcIndex + 1} / ${FLASHCARDS_DATA.length}`;
+      document.getElementById("fpsPlaybackRow").classList.add("hidden");
+      document.getElementById("fpsPlaybackRow").classList.remove("flex");
+      const rb = document.getElementById("fpsResultBox");
+      rb.className = "fps-result-box";
+      rb.innerHTML = 'Listen first using <strong>Listen Word</strong>, then tap <strong>Tap to Speak</strong> to test yourself.';
+      drawFpsIdleWave();
+      if (autoPlay) speakFlashcard(c.word, Number(document.getElementById("fpsSpeedSelect").value) || 1.0, "Playing word");
+    }
+
+    function startFpsWaveLoop() {
+      const canvas = document.getElementById("fpsWaveCanvas");
+      if (!fpsAnalyser || !canvas) return;
+      const ctx = canvas.getContext("2d");
+      const bufLen = fpsAnalyser.frequencyBinCount;
+      const dataArr = new Uint8Array(bufLen);
+      function frame() {
+        if (!fpsIsRecording) return;
+        fpsAnimId = requestAnimationFrame(frame);
+        fpsAnalyser.getByteTimeDomainData(dataArr);
+        ctx.fillStyle = "#2C2A29";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#FCD34D";
+        ctx.beginPath();
+        const sliceW = canvas.width / bufLen;
+        let x = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const y = ((dataArr[i] / 128.0) * canvas.height) / 2;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          x += sliceW;
+        }
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+      }
+      frame();
+    }
+
+    function scoreFpsMatch(target, heard) {
+      const clean = s => (s || "").toLowerCase().replace(/[^a-z\s]/g, "").trim();
+      const t = clean(target), h = clean(heard);
+      if (!h) return { pct: 0, stars: "★☆☆☆☆", label: "No speech detected" };
+      if (t === h || h.includes(t)) return { pct: 100, stars: "★★★★★", label: "Great match" };
+      const setT = new Set(t.replace(/\s+/g, "").split(""));
+      const setH = new Set(h.replace(/\s+/g, "").split(""));
+      const overlap = [...setT].filter(ch => setH.has(ch)).length;
+      const pct = Math.min(85, Math.round((overlap / Math.max(setT.size, 1)) * 85));
+      return pct >= 60 ? { pct, stars: "★★★☆☆", label: "Close — try again" } : { pct, stars: "★★☆☆☆", label: "Needs practice" };
+    }
+
+    async function startFpsPractice() {
+      fpsLatestTranscript = ""; fpsChunks = [];
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const btn = document.getElementById("fpsRecordBtn");
+      const statusEl = document.getElementById("fpsAudioStatus");
+      const resultBox = document.getElementById("fpsResultBox");
+      const accent = document.getElementById("fpsAccentSelect").value || "en-US";
+      try {
+        fpsMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        fpsAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = fpsAudioCtx.createMediaStreamSource(fpsMicStream);
+        fpsAnalyser = fpsAudioCtx.createAnalyser();
+        fpsAnalyser.fftSize = 1024;
+        src.connect(fpsAnalyser);
+        if ("MediaRecorder" in window) {
+          fpsRecorder = new MediaRecorder(fpsMicStream);
+          fpsRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) fpsChunks.push(e.data); };
+          fpsRecorder.onstop = () => {
+            const blob = new Blob(fpsChunks, { type: fpsRecorder.mimeType || "audio/webm" });
+            if (fpsRecordedUrl) URL.revokeObjectURL(fpsRecordedUrl);
+            fpsRecordedUrl = URL.createObjectURL(blob);
+            const row = document.getElementById("fpsPlaybackRow");
+            row.classList.remove("hidden"); row.classList.add("flex");
+          };
+          fpsRecorder.start();
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          fpsRecognizer = new SR();
+          fpsRecognizer.lang = accent;
+          fpsRecognizer.interimResults = true;
+          fpsRecognizer.onresult = event => {
+            let txt = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) txt += event.results[i][0].transcript + " ";
+            fpsLatestTranscript = txt.trim();
+          };
+          fpsRecognizer.onerror = () => {};
+          fpsRecognizer.start();
+        }
+        fpsIsRecording = true;
+        btn.textContent = "Stop Speaking";
+        btn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold cursor-pointer animate-pulse";
+        statusEl.textContent = "Recording...";
+        resultBox.className = "fps-result-box";
+        resultBox.textContent = "Listening... speak the word or phrase now.";
+        startFpsWaveLoop();
+      } catch (_) {
+        statusEl.textContent = "Mic blocked";
+        resultBox.className = "fps-result-box low";
+        resultBox.textContent = "Microphone access was blocked or unavailable.";
+      }
+    }
+
+    function stopFpsPractice(showScore = true) {
+      const wasRecording = fpsIsRecording;
+      fpsIsRecording = false;
+      const btn = document.getElementById("fpsRecordBtn");
+      btn.textContent = "Tap to Speak";
+      btn.className = "px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs sm:text-sm font-bold cursor-pointer transition";
+      document.getElementById("fpsAudioStatus").textContent = "Ready";
+      if (fpsAnimId) cancelAnimationFrame(fpsAnimId);
+      drawFpsIdleWave();
+      if (fpsRecognizer) { try { fpsRecognizer.stop(); } catch (_) {} fpsRecognizer = null; }
+      if (fpsRecorder && fpsRecorder.state !== "inactive") { try { fpsRecorder.stop(); } catch (_) {} }
+      if (fpsMicStream) { fpsMicStream.getTracks().forEach(t => t.stop()); fpsMicStream = null; }
+      if (fpsAudioCtx) { fpsAudioCtx.close().catch(() => {}); fpsAudioCtx = null; }
+      if (!wasRecording || !showScore) return;
+      const card = currentFlashcard();
+      const resultBox = document.getElementById("fpsResultBox");
+      const { pct, stars, label } = scoreFpsMatch(card.word, fpsLatestTranscript);
+      resultBox.className = "fps-result-box " + (pct >= 85 ? "good" : pct >= 50 ? "mid" : "low");
+      resultBox.innerHTML = `<strong>${stars} (${pct}%) — ${label}</strong><br/>Target: <strong>${card.word}</strong> (${getFpsIpaText(card)}) · Heard: <strong>${fpsLatestTranscript || "—"}</strong>`;
+    }
+
+    /* SPEAKING PRACTICE */
+    function currentSpeakingPrompt() { return SPEAKING_PROMPTS[state.speakingIndex]; }
+    function renderSpeaking() {
+      document.getElementById("speaking-counter").textContent = (state.speakingIndex + 1) + " / 10";
+      document.getElementById("speaking-question-text").textContent = currentSpeakingPrompt();
+      document.getElementById("speaking-transcript-box").value = state.speakingAnswers[state.speakingIndex] || "";
+      const corrBox = document.getElementById("speaking-correction-box");
+      corrBox.value = state.speakingCorrections[state.speakingIndex] || "";
+      corrBox.disabled = state.speakingSubmitted;
+      const url = state.speakingAudioUrls[String(state.speakingIndex)];
+      const player = document.getElementById("speaking-audio-player");
+      const playBtn = document.getElementById("speaking-playback-btn");
+      if (url) {
+        player.src = url; player.classList.remove("hidden");
+        playBtn.disabled = false; playBtn.className = "px-4 py-2 rounded-xl bg-sage hover:bg-sageDark text-white text-xs font-bold cursor-pointer";
+      } else {
+        player.removeAttribute("src"); player.classList.add("hidden");
+        playBtn.disabled = true; playBtn.className = "px-4 py-2 rounded-xl bg-stone-200 text-stone-400 text-xs font-bold cursor-not-allowed";
+      }
+      document.getElementById("speaking-status-banner").classList.toggle("hidden", !state.speakingSubmitted);
+      document.getElementById("speaking-submit-btn").classList.toggle("hidden", state.speakingSubmitted);
+      document.getElementById("speaking-edit-btn").classList.toggle("hidden", !state.speakingSubmitted);
+      const recordBtn = document.getElementById("speaking-record-btn");
+      recordBtn.disabled = state.speakingSubmitted;
+      recordBtn.className = state.speakingSubmitted
+        ? "px-4 py-2 rounded-xl bg-stone-200 text-stone-400 text-xs font-bold cursor-not-allowed"
+        : "px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs font-bold";
+    }
+    function playbackSpeakingAudio() {
+      const player = document.getElementById("speaking-audio-player");
+      if (player && player.src) { player.currentTime = 0; player.play().catch(() => {}); }
+    }
+    function resetSpeakingCurrent() {
+      const qKey = String(state.speakingIndex);
+      state.speakingAnswers[state.speakingIndex] = "";
+      state.speakingCorrections[state.speakingIndex] = "";
+      if (state.speakingAudioUrls[qKey]) { URL.revokeObjectURL(state.speakingAudioUrls[qKey]); delete state.speakingAudioUrls[qKey]; }
+      saveSession(); renderSpeaking();
+      document.getElementById("speaking-status-msg").textContent = "Cleared. Tap Record Answer to try again.";
+    }
+    function saveSpeakingCorrection(v) { state.speakingCorrections[state.speakingIndex] = v; saveSession(); }
+    async function toggleSpeakingRecording() {
+      const btn = document.getElementById("speaking-record-btn");
+      const statusEl = document.getElementById("speaking-status-msg");
+      if (state.speakingSubmitted) return;
+      if (state.speakingRecording) {
+        state.speakingRecording = false;
+        try { if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") state.mediaRecorder.stop(); } catch (_) {}
+        try { if (state.speechRecognizer) state.speechRecognizer.stop(); } catch (_) {}
+        btn.textContent = "🎙️ Record Answer";
+        btn.className = "px-4 py-2 rounded-xl bg-clay hover:bg-clayDark text-white text-xs font-bold";
+        statusEl.textContent = "Recording saved. Tap Playback to listen or submit when ready.";
+        return;
+      }
+      const qIdx = state.speakingIndex, qKey = String(qIdx);
+      state.mediaChunks = [];
+      let audioStarted = false;
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const recorder = new MediaRecorder(stream);
+          state.mediaRecorder = recorder;
+          recorder.ondataavailable = e => { if (e.data && e.data.size > 0) state.mediaChunks.push(e.data); };
+          recorder.onstop = () => {
+            const blob = new Blob(state.mediaChunks, { type: recorder.mimeType || "audio/webm" });
+            if (state.speakingAudioUrls[qKey]) URL.revokeObjectURL(state.speakingAudioUrls[qKey]);
+            state.speakingAudioUrls[qKey] = URL.createObjectURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+            renderSpeaking();
+          };
+          recorder.start(); audioStarted = true;
+        } catch (_) { showToast("Microphone access denied or unavailable.", "error"); }
+      }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let speechStarted = false;
+      if (SpeechRec) {
+        try {
+          const rec = new SpeechRec();
+          rec.lang = document.getElementById("fpsAccentSelect").value || "en-US";
+          rec.continuous = true; rec.interimResults = true;
+          const existing = (state.speakingAnswers[qIdx] || "").trim();
+          rec.onresult = event => {
+            let transcript = "";
+            for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript + " ";
+            const combined = (existing ? existing + " " : "") + transcript.trim();
+            state.speakingAnswers[qIdx] = combined;
+            if (state.speakingIndex === qIdx) document.getElementById("speaking-transcript-box").value = combined;
+            saveSession();
+          };
+          rec.onerror = () => {};
+          rec.start(); state.speechRecognizer = rec; speechStarted = true;
+        } catch (_) {}
+      }
+      if (!audioStarted && !speechStarted) return showToast("Could not start recording.", "error");
+      state.speakingRecording = true;
+      btn.textContent = "⏹️ Stop Recording";
+      btn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold animate-pulse";
+      statusEl.textContent = "Listening... Speak your answer clearly, then tap Stop Recording.";
+    }
+    function submitSpeaking() {
+      const answered = state.speakingAnswers.filter((a, i) => (a && a.trim()) || (state.speakingCorrections[i] && state.speakingCorrections[i].trim())).length;
+      if (answered === 0) return showToast("Record at least one answer before submitting.", "error");
+      state.speakingSubmitted = true;
+      document.getElementById("speaking-status-banner").textContent = `✓ Submitted (${answered} / 10)`;
+      saveSession(); renderSpeaking();
+      showToast("Speaking practice submitted!", "success");
+    }
+    function enableSpeakingEdit() { state.speakingSubmitted = false; saveSession(); renderSpeaking(); }
+    function nextSpeakingPrompt() { state.speakingIndex = (state.speakingIndex + 1) % 10; saveSession(); renderSpeaking(); }
+    function prevSpeakingPrompt() { state.speakingIndex = (state.speakingIndex - 1 + 10) % 10; saveSession(); renderSpeaking(); }
+
+    window.onload = function () {
+      restoreSession();
+      syncStudentName(state.studentName || "");
+      document.getElementById("fpsAccentSelect").addEventListener("change", () => {
+        const c = currentFlashcard();
+        document.getElementById("fpsCardIpa").textContent = getFpsIpaText(c);
+        speakFlashcard(c.word, Number(document.getElementById("fpsSpeedSelect").value) || 1.0, "Playing word");
+      });
+      document.getElementById("fpsFlashcard").addEventListener("click", () => toggleFpsFlip(true));
+      document.getElementById("fpsFlipBtn").addEventListener("click", () => toggleFpsFlip(false));
+      document.getElementById("fpsListenBtn").addEventListener("click", () => speakFlashcard(currentFlashcard().word, Number(document.getElementById("fpsSpeedSelect").value) || 1.0, "Playing word"));
+      document.getElementById("fpsShuffleBtn").addEventListener("click", () => {
+        FLASHCARDS_DATA.sort(() => Math.random() - 0.5);
+        state.fcIndex = 0; state.fcFlipped = false; saveSession(); renderFlashcard(false);
+      });
+      document.getElementById("fpsPrevBtn").addEventListener("click", () => {
+        stopFpsPractice(false);
+        state.fcIndex = (state.fcIndex - 1 + FLASHCARDS_DATA.length) % FLASHCARDS_DATA.length;
+        state.fcFlipped = false; saveSession(); renderFlashcard(true);
+      });
+      document.getElementById("fpsNextBtn").addEventListener("click", () => {
+        stopFpsPractice(false);
+        state.fcIndex = (state.fcIndex + 1) % FLASHCARDS_DATA.length;
+        state.fcFlipped = false; saveSession(); renderFlashcard(true);
+      });
+      document.getElementById("fpsRecordBtn").addEventListener("click", () => {
+        if (!fpsIsRecording) startFpsPractice(); else stopFpsPractice(true);
+      });
+      document.getElementById("fpsReplayMineBtn").addEventListener("click", () => {
+        if (!fpsRecordedUrl) return;
+        const audio = new Audio(fpsRecordedUrl);
+        document.getElementById("fpsAudioStatus").textContent = "Playing your recording...";
+        audio.onended = () => { document.getElementById("fpsAudioStatus").textContent = "Ready"; };
+        audio.play().catch(() => {});
+      });
+      renderFlashcard(false);
+      renderSpeaking();
+
+      if (state.studentName) {
+        document.getElementById("cover-screen").classList.add("hidden");
+        document.getElementById("main-studio-container").classList.remove("hidden");
+        switchMode(state.mode === "speaking" ? "speaking" : "flashcards");
+      }
+    };
+  </script>
+</body>
+</html>
